@@ -1,0 +1,43 @@
+# Build artifacts (binaries are published as GitHub Releases, not committed)
+*.o
+*.a
+/u60pro-devui
+/u60pro-devui.stripped
+/html-poc
+/html-poc.stripped
+/drm_test
+/fbserver
+/touchsim
+/zwrt-datad-u60pro/u60-datad
+/zwrt-datad-u60pro/u60-datad.stripped
+
+# Release packaging
+/ui.tar.gz
+
+# Debug / capture artifacts
+/fb.dump
+*.ppm
+after_swipe.png
+frame_*.png
+screenshot.png
+
+# Generated icon assets — the renderer does not draw images yet, so these are
+# unused. Author UI with CSS shapes / Unicode instead (see docs/UI-GUIDE.md).
+ui/icon/
+
+# --- Do NOT commit vendor blobs (analysis only, proprietary) ---
+# These belong to ZTE and must never enter this open-source repo.
+zte_topsw_devui
+zte_topsw_devui*.txt
+libzte_*.so
+*.strings.txt
+*.llvm-readobj.txt
+usr_ui/
+drm_text
+*.ttf
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

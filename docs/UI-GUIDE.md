@@ -1,0 +1,251 @@
+# 自定义界面教程（写自己的 UI）
+
+`u60pro-devui` 的设计是：**程序固定，界面是数据**。二进制本身不内置任何画面，它在运行时去 `/data/ui` 目录读取你写的 **HTML/CSS** 并渲染到屏幕。所以你想改界面，**完全不用重新编译**——改 HTML、推到设备、即时生效。
+
+这份文档教你从零写一套自己的界面。
+
+---
+
+## 1. 它是怎么跑起来的
+
+```text
+后端 u60-datad ──▶ /tmp/u60-datad/state.json ──┐
+                                                ├─▶ u60pro-devui ──▶ 屏幕
+你写的 /data/ui/*.html + style.css ─────────────┘
+```
+
+- 程序把 `/data/ui` 下每个 `*.html` 当作**一页**，左右滑动切换。
+- 渲染前，程序会把 HTML 里的 `{{令牌}}` 替换成实时数据（电量、信号、WiFi 密码……）。
+- 点击带 `href="act:xxx"` 的链接会触发**动作**（翻页、切主题、显示密码等），而不是跳转网页。
+- **每次刷新都重新读文件**，所以 `adb push` 完不用重启，约 1 秒内自动生效。
+
+渲染引擎是 [litehtml](https://github.com/litehtml/litehtml)（一个 C++ 的 HTML/CSS 排版库）+ FreeType 字体。**没有浏览器、没有网络、没有 JavaScript。**
+
+---
+
+## 2. 屏幕和目录
+
+- 屏幕分辨率：**320 × 480**（竖屏）。所有页面都按这个尺寸设计。
+- 目录结构：
+
+```text
+/data/ui/
+├── 01-signal.html    # 第 1 页（按文件名排序）：信号 / 载波
+├── 02-wifi.html      # 第 2 页：WiFi / 设备 / DHCP
+├── 03-lock.html      # 第 3 页：选网 / 锁频
+├── 04-charts.html    # 第 4 页：CPU / 内存 / 网速 图表
+├── 05-system.html    # 第 5 页：系统信息 / 屏幕 / 开关
+├── menu.html         # 电源键长按弹出的菜单（不算翻页）
+└── style.css         # 所有页面共享的样式
+```
+
+- 文件名 `NN-名字.html` 的数字前缀决定**顺序**。想加一页，丢一个 `04-xxx.html` 进去即可，圆点指示会自动变成 4 个。
+- `menu.html` 是特殊页：电源键长按时覆盖显示，里面放关机/重启/取消。
+- 所有页面用 `<link rel="stylesheet" href="style.css">` 共享同一份样式。
+
+---
+
+## 3. 一个最小页面
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="style.css"></head>
+<body class="{{THEME}}">
+  {{STATUSBAR}}                      <!-- 顶部状态栏（程序拼好的整段） -->
+
+  <div class="card">
+    <div class="title">你好</div>
+    <div class="big">电量 {{BAT}}%</div>
+  </div>
+
+  {{DOTS}}                           <!-- 底部翻页圆点（程序拼好的整段） -->
+</body>
+</html>
+```
+
+- `<body class="{{THEME}}">`：`{{THEME}}` 会变成 `dark` 或 `light`，配合 CSS 里的 `body.dark` / `body.light` 实现主题。
+- `{{STATUSBAR}}` 和 `{{DOTS}}` 是程序**已经拼成整段 HTML** 的复合令牌，直接放进去就行，建议每页都放，风格统一。
+
+---
+
+## 4. 能用什么、不能用什么（重要）
+
+litehtml 不是浏览器，**限制比较多**，踩坑前先看这里：
+
+| 能用 | 不能用 / 不可靠 |
+|------|----------------|
+| `block` / `inline-block` / `float` 布局 | ❌ **CSS Grid**（`display:grid`） |
+| `table` / `tr` / `td` 表格布局 | ❌ **JavaScript**（完全没有） |
+| `flex`（基本可用，复杂对齐不保证） | ❌ **CSS 动画 / transition**（不会动） |
+| 颜色、**圆角** `border-radius`（含四角不同）、边框、padding、margin | ❌ **`var()` 自定义属性**（不可靠，用 class 切主题代替） |
+| **渐变** `linear-gradient` / `radial-gradient` / `conic-gradient` | ❌ **`background-repeat` 平铺**（图片只画单张、缩放铺满元素框） |
+| **图片** `<img>` / `background-image`（PNG / JPEG） | ❌ 单页过高内容（litehtml 无滚动；程序会让超 480px 的长页整页上下滑动，但固定层与排版仍按 320×480 设计） |
+| `position: absolute / relative`、文字 / 字号 / 粗细 / 对齐 | |
+
+几条最容易踩的：
+
+- **圆角 / 渐变 / 图片现在都能用了**（早期版本不支持，已补上）：
+  - **圆角**：`border-radius: 8px`，也支持四角不同（如 `border-radius: 0 8px 8px 0`）。背景、边框、渐变、图片都会跟着圆角裁剪，带抗锯齿。
+  - **渐变**：直接写 CSS，例 `background: linear-gradient(135deg,#7c4def,#2f6fe0)`；`radial-gradient` / `conic-gradient` 也支持（视觉近似，日常够用）。
+  - **图片**：`<img src="logo.png">` 或 `background-image: url(bg.png)`，支持 **PNG / JPEG**，按显示尺寸自动双线性缩放并做透明（alpha）合成。把图片和 HTML 一起 `adb push` 到 `/data/ui/`；文件名相对 `/data/ui` 解析（绝对路径如 `/usr/ui/x.png` 也行）。**注意**：不支持 `background-repeat` 平铺，背景图只画单张缩放铺满。
+- **图标优先 CSS 画**：纯色、需要随主题变色的小图标（电池、信号格、开关）用 CSS 画更省、还能跟随 `currentColor`；位图（`<img>`）留给 logo、二维码、照片这类。
+- **长页可以上下滚动**：litehtml 自身不滚动，但程序会让高度超过 480px 的页面整页上下滑动（第 5 页设置页就是）。状态栏、底部圆点是固定层；正文仍按 320×480 设计、太长就拆页是好习惯。
+- **想动起来只能靠数据刷新**：程序约 1 秒刷新一页（充电时更快）。没有 CSS 动画，"动画"只能通过令牌值每次变化来体现（比如充电时电池的流光就是程序每帧改一个 `left:%`）。
+- **字体是设备自带的 CJK 字体**：中文、数字、常见标点都没问题；但很多符号字形缺失，会显示成**豆腐块**（□）。已知可用：`↑`(U+2191) `↓`(U+2193) `▲▼` `·` `℃` `•`；已知不可用：`◔` 等。拿不准的符号先在设备上试，或干脆用中文/CSS 画。
+
+---
+
+## 5. 模板令牌 `{{令牌}}`
+
+程序在渲染前把这些替换成实时值。**替换是单遍的**——复合令牌（已经是整段 HTML 的那些）里不会再二次替换，所以你不能在自己的 HTML 里"拼一个令牌名再让它展开"。
+
+### 复合令牌（整段 HTML，直接放）
+
+| 令牌 | 内容 |
+|------|------|
+| `{{STATUSBAR}}` | 顶部状态栏：时间 · 实时网速 · 制式 · 信号格 · 电池 · 电量 |
+| `{{DOTS}}` | 底部翻页圆点，自动高亮当前页 |
+| `{{CARRIERS}}` | 信号页载波区：表头（组网模式 · L LTE + M NR 载波 · 总X MHz）+ 每载波一张卡片（频段·频宽 / EARFCN / PCI / RSRP / SINR，按质量上色，未激活置灰） |
+| `{{NETSEG}}` | 选网方式分段控件（自动 / 5G SA / 5G NSA / 4G，当前模式高亮，支持点/滑） |
+| `{{TOAST}}` | 居中提示气泡（无提示时为空），如"锁频成功" |
+
+> 信号格条已并入 `{{STATUSBAR}}`；锁频的频段芯片由程序在二级弹窗里生成，页面只需用 `{{CURSA}}/{{CURNSA}}/{{CURLTE}}` 显示当前锁定摘要。
+
+### 数据令牌（标量值）
+
+| 令牌 | 含义 | 例 |
+|------|------|----|
+| `{{TIME}}` `{{THEME}}` | 时间 / 主题类名 | `14:30` / `dark` |
+| `{{OPER}}` `{{NETTYPE}}` | 运营商（大陆四家中文）/ 制式 | `中国移动` / `SA` |
+| `{{GEN}}` `{{GENCLASS}}` | 网络代际文字 / 样式类 | `5G+` / `g5p` |
+| `{{BAT}}` `{{BATCLASS}}` | 电量% / 低电量类 | `100` / `low` |
+| `{{QCI}}` `{{AMBR}}` | QoS QCI / 速率上限 | `6` / `3000/200 Mbps` |
+| `{{RXSPEED}}` `{{TXSPEED}}` | 下载/上传速率（单位随设置） | `1.2 MB/s` |
+| `{{RXBYTES}}` `{{TXBYTES}}` | 本次会话流量 | `120.5 MB` |
+| `{{PCI}}` | 小区 PCI | `273` |
+| `{{CELLID}}` `{{CELLBTN}}` | NR Cell ID(默认打码) / 显示按钮文字 | `8641413121` / `显示` |
+| `{{SSID}}` `{{KEY}}` `{{KEYBTN}}` `{{ENC}}` | WiFi 名 / 密码(默认打码) / 显示按钮 / 加密 | |
+| `{{CLIENTS}}` `{{CLIENTLIST}}` | 设备数 / 已连接设备列表(整段) | `2` |
+| `{{DHCP_IP}}` `{{DHCP_POOL}}` `{{DHCP_LEASE}}` | 网关 / 地址池 / 租期 | `192.168.0.1` |
+| `{{MODEL}}` `{{FW}}` `{{SWVER}}` `{{IMEI}}` `{{IMEIBTN}}` | 型号 / 固件 / 版本号 / IMEI(打码) / 显示按钮 | |
+| `{{UPTIME}}` `{{UPSHORT}}` | 运行时间(完整 / 紧凑) | `2d 03:04:05` / `2天3时` |
+| `{{CPUUSAGE}}` `{{CPUTEMP}}` `{{BATTEMP}}` | CPU占用% / CPU温度 / 电池温度 | `17` / `46` / `33` |
+| `{{CHGV}}` `{{CHGI}}` | 充电器电压(V) / 电流(mA) | `4.79` / `456` |
+| `{{BATV}}` `{{BATI}}` | 电池电压(V) / 电流(mA) | `4.50` / `59` |
+| `{{PWR}}` `{{PWRLBL}}` | 功率(W) / 标签 | `2.2` / `充电`或`放电` |
+| `{{MEM}}` `{{MEMDETAIL}}` | 内存占用% / 已用·总(MB) | `52` / `837/1590 MB` |
+| `{{BRIGHT}}` | 屏幕亮度% | `80` |
+| `{{AUTOOFF}}` | 自动息屏预设按钮组(整段，当前项高亮) | |
+| `{{CURSA}}` `{{CURNSA}}` `{{CURLTE}}` | 各制式当前锁定频段摘要 | `已锁 n41 n78` |
+| `{{ADBCLASS}}/{{ADBSTATE}}` `{{WIFICLASS}}/{{WIFISTATE}}` `{{NFCCLASS}}/{{NFCSTATE}}` `{{THEMECLASS}}/{{THEMESTATE}}` `{{SPUNITCLASS}}/{{SPUNITSTATE}}` `{{DTAPCLASS}}/{{DTAPSTATE}}` | 各开关的类(`on`/`off`) 与状态文字 | `on` / `已开启` |
+| `{{PAGE}}` `{{NPAGES}}` | 当前页 / 总页数 | `3` / `5` |
+
+> 安全提示：`{{KEY}}`(WiFi 密码)、`{{CELLID}}`、`{{IMEI}}` **默认打码**(显示 `*`)，点对应"显示"动作才明文。请保留此行为。
+
+---
+
+## 6. 动作 `href="act:xxx"`
+
+把链接 `href` 写成 `act:动作名`，点它触发动作并重绘当前页：
+
+| 动作 | 效果 |
+|------|------|
+| `act:theme` | 深色 / 浅色切换 |
+| `act:revealkey` `act:revealcell` `act:revealimei` | 明文/打码 显示 WiFi 密码 / Cell ID / IMEI |
+| `act:spunit` | 网速单位 Mbps(比特率) / MB/s(字节率) |
+| `act:adb` | 切换 ADB 调试(`debug`=开 / `user`=关) |
+| `act:wifi` `act:nfc` | 切换 WiFi 开关 / NFC 碰一碰 |
+| `act:dtap` | 切换"双击点亮"(息屏后双击唤醒) |
+| `act:bright` | 在亮度滑条上点/拖设置亮度（按命中位置算） |
+| `act:autooff:<毫秒>` | 选自动息屏预设（`act:autooff:30000` 等，`0`=关） |
+| `act:net:<值>` | 切选网模式（`WL_AND_5G`/`Only_5G`/`LTE_AND_5G`/`Only_LTE`） |
+| `act:openmodal:sa` `:nsa` `:lte` | 打开对应制式的锁频二级弹窗 |
+| `act:bsa:<频段>` `act:bnsa:<n>` `act:blte:<n>` | 在弹窗里勾选/取消某频段（仅本地缓存） |
+| `act:mall` `act:minv` `act:mapply` | 弹窗：全选/全不选 · 反选 · 应用（应用才提交锁频） |
+| `act:resetband` | 解锁所有频段并恢复默认 |
+| `act:poweroff` `act:reboot` `act:close` `act:menu` | 关机 / 重启 / 关菜单 / 开菜单（一般只在 `menu.html`） |
+
+例：一个开关按钮
+
+```html
+<a href="act:theme" class="sw {{THEMECLASS}}"><span class="kn"></span></a>
+```
+
+`{{THEMECLASS}}` 是 `on`/`off`，配合 CSS 的 `.sw.on` / `.sw.off` 把圆钮画在右/左，就是一个拨动开关。
+
+> 滑条/分段控件类（亮度 `id="bright-bar"`、选网 `id="netseg"`）由程序按元素 `id` 定位并处理点击/拖动，所以这些元素**要带对应的 `id`**。
+
+---
+
+## 7. 主题（深色 / 浅色）
+
+因为 `var()` 不可靠，主题用 **body 类名 + 两套规则**实现：
+
+```css
+body.dark  { background: #15161a; color: #e9ebee; }
+body.light { background: #eceef1; color: #1b1d22; }
+
+body.dark  .card { background: #23262c; }
+body.light .card { background: #ffffff; }
+```
+
+`<body class="{{THEME}}">` 会自动是 `dark` 或 `light`，你只要为两个主题各写一套颜色即可。
+
+---
+
+## 8. 部署与调试
+
+```sh
+# 推送你的界面（程序会自动热重载，无需重启）
+adb push 你的页面.html /data/ui/
+adb push style.css     /data/ui/
+```
+
+注意（Windows 用户）：用 Git-Bash/MSYS 跑 `adb push` 时，`/data/ui/` 这种路径可能被错误地翻译成本地路径导致卡住。**建议用 PowerShell 跑 adb**，或一个文件一个文件地推。
+
+调试技巧：
+
+- 改完看不到效果？确认推到的是 `/data/ui/`，并且程序在运行（`pidof u60pro-devui`）。
+- 排版乱 / 下面看不到？长页其实能上下滑动；若仍被裁，多半是底部固定的圆点盖住了最后一张卡——给长页末尾留个 `<div class="pgpad"></div>` 空白；要么精简或拆页。
+- 出现豆腐块 □？是字体缺这个符号字形，换中文或 CSS 画。
+- 想从零做：复制现成的 `01-signal.html` 改，是最快的起点。
+
+---
+
+## 9. 一个完整示例：加一页"关于"
+
+新建 `/data/ui/04-about.html`：
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="style.css"></head>
+<body class="{{THEME}}">
+  {{STATUSBAR}}
+  <div class="card">
+    <div class="title">关于本机</div>
+    <table>
+      <tr><td class="kv-l">型号</td><td class="val">{{MODEL}}</td></tr>
+      <tr><td class="kv-l">固件</td><td class="val">{{FW}}</td></tr>
+      <tr><td class="kv-l">运行</td><td class="val">{{UPTIME}}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="big">{{OPER}} · {{GEN}}</div>
+    <div class="sec">第 {{PAGE}} / {{NPAGES}} 页</div>
+  </div>
+  {{DOTS}}
+</body>
+</html>
+```
+
+```sh
+adb push 04-about.html /data/ui/
+```
+
+滑到第 4 页就能看到，圆点也自动变 4 个。完成。
+
+---
+
+更深入的实现细节（渲染管线、令牌如何在 C 里生成、硬件接口）见 [DEVELOPMENT.md](DEVELOPMENT.md) 和 [HARDWARE.md](HARDWARE.md)。

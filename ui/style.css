@@ -1,0 +1,236 @@
+/* Shared styles for /data/ui. 320x480, litehtml (no grid/JS/animation).
+   Theme via <body class="{{THEME}}">  (dark | light). */
+
+html, body { margin: 0; padding: 0; }
+body {
+  width: 320px; min-height: 480px; position: relative;
+  font-family: sans-serif; font-size: 13px;
+}
+body.dark  { background: #15161a; color: #e9ebee; }
+body.light { background: #eceef1; color: #1b1d22; }
+
+/* ---- status bar ---- */
+.sbar { height: 26px; line-height: 26px; padding: 0 10px; overflow: hidden; font-size: 13px; }
+body.dark  .sbar { background: #1d2733; }
+body.light .sbar { background: #d8e2f0; }
+.sbar .clk { font-weight: 700; }
+.sbar .r { float: right; }
+.sbar .r > span { display: inline-block; margin-left: 6px; vertical-align: middle; }
+.spd { font-size: 11px; color: #c2c8d0; }
+body.light .spd { color: #3a4048; }
+
+/* generation as plain text, unified white (inherits bar text color) */
+.gt { font-size: 12px; font-weight: 700; }
+
+/* generation badge (unused in status bar now; kept for other pages). Backgrounds
+ * are scoped to .gen so the .gt text spans don't pick up a colored box. */
+.gen { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px;
+       border-radius: 5px; color: #fff; }
+.gen.g5ga { background: #c026d3; } .gen.g5p { background: #7c4def; } .gen.g5 { background: #2f6fe0; }
+.gen.g4 { background: #1f9d4d; } .gen.glte { background: #0b96b8; } .gen.g3 { background: #6b7280; }
+
+/* battery icon + charge sweep. battery body + terminal are wrapped in .bw so the
+ * inter-item margin applies to the wrapper, not between body and terminal. */
+.bw { display: inline-block; vertical-align: middle; white-space: nowrap; font-size: 0; }
+.batt { display: inline-block; width: 24px; height: 12px; padding: 1px; position: relative;
+        border: 1px solid currentColor; border-radius: 3px; vertical-align: middle;
+        overflow: hidden; }   /* clip the charge sweep to the battery frame */
+/* not charging: fill follows theme text color (白色 / 浅色模式黑色) */
+.batt .bf { display: block; height: 100%; border-radius: 1px; background: currentColor; }
+.batt.chg .bf { background: #5ec85e; }   /* charging: green (+ sweep glow) */
+.batt.low .bf { background: #e8533a; }   /* low battery: red */
+.batt .glow { position: absolute; top: 1px; bottom: 1px; width: 5px; border-radius: 2px;
+              background: #ffffff; opacity: 0.55; }
+.tip { display: inline-block; width: 2px; height: 6px; border-radius: 0 2px 2px 0;
+       background: currentColor; vertical-align: middle; }
+.bp { font-size: 12px; vertical-align: middle; }
+
+/* ---- cards ---- */
+.card { margin: 6px 8px 0; border-radius: 8px; padding: 7px 10px; }
+body.dark  .card { background: #23262c; border: 1px solid #323843; }
+body.light .card { background: #ffffff; border: 1px solid #dde1e8; }
+.title { font-size: 15px; font-weight: 700; overflow: hidden; }
+.title .sub { font-size: 12px; font-weight: 400; color: #6f7681; margin-left: 6px; }
+.ok { color: #5ec85e; }
+.r { float: right; }
+.sec { color: #8a929d; font-size: 11px; padding: 6px 0 3px; letter-spacing: 1px; }
+
+table { width: 100%; border-collapse: collapse; }
+td { padding: 2px 0; vertical-align: middle; font-size: 13px; }
+td.kv-l { width: 96px; color: #8a929d; white-space: nowrap; }
+.val { text-align: right; }
+a.rev { text-decoration: none; font-size: 12px; padding: 1px 8px; border-radius: 4px; }
+body.dark  a.rev { background: #2c2f37; color: #cfd4dc; }
+body.light a.rev { background: #d3d9e2; color: #2a2f38; }
+
+/* ---- signal meter (status bar): strength = number of filled cells ---- */
+.sig { display: inline-block; height: 17px; vertical-align: middle; line-height: 17px; }
+.sig i { display: inline-block; width: 4px; margin-right: 2px; vertical-align: bottom;
+         background: #3a4048; border-radius: 1px; }
+body.light .sig i { background: #c4cad3; }
+.sig i.on { background: #ffffff; }
+body.light .sig i.on { background: #2a2f38; }
+
+/* qci / ambr (signal card, top-right) */
+.qa { float: right; text-align: right; font-size: 11px; line-height: 1.5; color: #9aa2ad; }
+.qa b { color: #cdd3db; font-weight: 700; }
+body.light .qa b { color: #2a2f38; }
+
+/* per-carrier card */
+.ccd { padding: 7px 2px 6px; overflow: hidden; }
+body.dark  .ccd { border-top: 1px solid #2d323b; }
+body.light .ccd { border-top: 1px solid #e6e9ef; }
+.cb { font-size: 16px; font-weight: 700; }
+.cbw { font-size: 12px; color: #8a929d; }
+.cinfo { float: right; text-align: right; }
+.carfcn { display: block; font-size: 11px; color: #8a929d; }
+.cpci { display: block; font-size: 12px; color: #8a929d; }
+.cm { margin-top: 4px; font-size: 14px; }
+.cm .ml { font-size: 11px; color: #8a929d; margin-right: 4px; }
+.cm .ml2 { margin-left: 22px; }
+.q-good { color: #4cc56a; font-weight: 700; }
+.q-mid  { color: #e9c244; font-weight: 700; }
+.q-bad  { color: #ec5a40; font-weight: 700; }
+.q-off  { color: #6b7280; font-weight: 700; }       /* configured but not active */
+.coff { display: inline-block; font-size: 10px; line-height: 15px; color: #6b7280;
+        margin-left: 12px; padding: 0 6px; border: 1px solid #4a515c; border-radius: 4px;
+        vertical-align: middle; }
+
+.big { font-size: 26px; font-weight: 700; }
+.muted { color: #8a929d; font-weight: 400; }
+.val.sm { font-size: 11px; }
+
+/* ---- charts page ---- */
+.ctitle { font-size: 13px; font-weight: 700; overflow: hidden; padding-bottom: 5px; }
+.ctitle .unit { font-size: 11px; font-weight: 400; color: #8a929d; }
+.ctitle .r > span { margin-left: 8px; font-size: 11px; font-weight: 700; }
+.l1d { color: #4f8bff; } .l2d { color: #ff8c42; } .l3d { color: #46c46f; }
+/* chart placeholder: litehtml lays out the empty box, the host draws the
+   polyline natively into it (see draw_charts in htmlmain.c). */
+.chart { height: 66px; border-radius: 4px; }
+.chart.sm { height: 46px; }
+body.dark  .chart { background: #1b1d22; }
+body.light .chart { background: #f1f3f6; }
+
+/* ---- two-column data grid with a continuous center divider ---- */
+.grid2 { width: 100%; border-collapse: collapse; }
+.grid2 td { width: 50%; padding: 5px 9px; font-size: 13px; vertical-align: middle; color: #9aa2ad; }
+.grid2 td b { color: #e9ebee; font-weight: 700; }
+body.light .grid2 td b { color: #1b1d22; }
+body.dark  .grid2 td.gl { border-right: 1px solid #2d323b; }
+body.light .grid2 td.gl { border-right: 1px solid #e6e9ef; }
+
+.memrow { font-size: 13px; padding: 7px 0 4px; margin-top: 2px; color: #9aa2ad; overflow: hidden; }
+.memrow .mv { float: right; }
+.memrow b { color: #e9ebee; font-weight: 700; }
+body.light .memrow b { color: #1b1d22; }
+body.dark  .memrow { border-top: 1px solid #2d323b; }
+body.light .memrow { border-top: 1px solid #e6e9ef; }
+.membar { height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+body.dark  .membar { background: #353a44; }
+body.light .membar { background: #dde1e8; }
+.membar .memfill { display: block; height: 100%; border-radius: 3px; background: #46c46f; }
+
+/* ---- auto-off preset buttons (selected = .aoff-on) ---- */
+.aoffs { overflow: hidden; padding-top: 3px; }
+.aoff, .aoff-on { display: inline-block; font-size: 12px; padding: 4px 9px; margin: 3px 6px 0 0;
+        border-radius: 5px; text-decoration: none; }
+body.dark  .aoff { background: #2c2f37; color: #cfd4dc; }
+body.light .aoff { background: #d3d9e2; color: #2a2f38; }
+.aoff-on { background: #2f6fe0; color: #fff; font-weight: 700; }
+
+.resetbtn { display: block; text-align: center; }
+
+/* ---- lock page: segmented control ---- */
+.seg { display: table; table-layout: fixed; width: 100%; margin-top: 5px;
+       border-radius: 8px; overflow: hidden; }
+body.dark  .seg { background: #2c2f37; }
+body.light .seg { background: #d3d9e2; }
+.segc { display: table-cell; text-align: center; font-size: 15px; padding: 12px 0;
+        text-decoration: none; }
+.seg4 .segc { width: 25%; }            /* explicit widths = equal cells */
+.seg6 { margin-top: 5px; }
+.seg6 .segc { width: 16.66%; font-size: 13px; padding: 11px 0; }
+body.dark  .segc { color: #cfd4dc; }
+body.light .segc { color: #2a2f38; }
+.segc.seg-on { background: #2f6fe0; color: #fff; font-weight: 700; }
+
+/* lock summary cards (whole card tappable) */
+.card.lockcard { display: block; text-decoration: none; }
+body.dark  .lockcard { color: #e9ebee; }
+body.light .lockcard { color: #1b1d22; }
+.lc-t { font-size: 15px; font-weight: 700; }
+.lc-b { font-size: 12px; color: #8a929d; margin-top: 4px; }
+.card.resetbtn2 { display: block; text-align: center; text-decoration: none; font-size: 14px; }
+body.dark  .resetbtn2 { color: #ec5a40; }
+body.light .resetbtn2 { color: #d2483c; }
+
+/* ---- second-level band-lock dialog ---- */
+body.mo { background: transparent; }
+.modal { position: absolute; left: 14px; right: 14px; top: 36px; bottom: 16px;
+         border-radius: 14px; padding: 14px; overflow: hidden; }
+.modal.dark  { background: #23262c; border: 1px solid #3a4150; color: #e9ebee; }
+.modal.light { background: #ffffff; border: 1px solid #dde1e8; color: #1b1d22; }
+.mtitle { font-size: 17px; font-weight: 700; text-align: center; padding-bottom: 10px; }
+.mbands { text-align: center; }
+/* 4-per-row aligned grid of band chips (fixed width + symmetric margin = centered) */
+.bchip, .bchip-on { display: inline-block; width: 56px; vertical-align: top; text-align: center;
+        font-size: 15px; padding: 9px 0; margin: 5px 4px 0; border-radius: 8px; text-decoration: none; }
+body.dark  .bchip { background: #2c2f37; color: #cfd4dc; }
+body.light .bchip { background: #e2e6ec; color: #2a2f38; }
+.bchip-on { background: #2f6fe0; color: #fff; font-weight: 700; }
+.mbtns { position: absolute; left: 14px; right: 14px; bottom: 14px; overflow: hidden; }
+.mbtn2 { display: inline-block; width: 31%; text-align: center; font-size: 14px; padding: 11px 0;
+         border-radius: 8px; text-decoration: none; margin-right: 2%;
+         background: #2f6fe0; color: #fff; font-weight: 700; }
+.mbtn2.prim { background: #1f5fd0; }   /* 应用 = deeper blue */
+
+/* ---- toast (centered on screen) ---- */
+.toast { position: absolute; left: 36px; right: 36px; top: 210px; text-align: center;
+         font-size: 15px; padding: 14px; border-radius: 12px; background: #2f6fe0; color: #fff; }
+
+/* ---- brightness slider ---- */
+.srow { overflow: hidden; font-size: 13px; padding-bottom: 2px; }
+.srow .sval { float: right; color: #8a929d; }
+.slider { display: block; height: 16px; border-radius: 8px; margin: 2px 0 4px;
+          position: relative; text-decoration: none; overflow: hidden; }
+body.dark  .slider { background: #353a44; }
+body.light .slider { background: #dde1e8; }
+.slider .sfill { display: block; height: 100%; border-radius: 8px; background: #4f8bff; }
+a.rev.r { float: right; }
+
+/* ---- connected device list ---- */
+.cli { overflow: hidden; padding: 4px 0; font-size: 13px; }
+body.dark  .cli + .cli { border-top: 1px solid #2d323b; }
+body.light .cli + .cli { border-top: 1px solid #e6e9ef; }
+.cli .cn { font-weight: 700; }
+.cli .cip { float: right; color: #8a929d; font-size: 12px; }
+
+/* ---- toggle switch (settings) ---- */
+.row { overflow: hidden; padding: 6px 0; }
+body.dark  .row + .row { border-top: 1px solid #2d323b; }
+body.light .row + .row { border-top: 1px solid #e6e9ef; }
+.row .lab { font-size: 14px; }
+.row .lab .st { display: block; font-size: 11px; color: #8a929d; margin-top: 1px; }
+.sw { float: right; display: inline-block; width: 44px; height: 24px; border-radius: 12px;
+      position: relative; text-decoration: none; margin-top: 2px; }
+.sw.off { background: #4a515c; } .sw.on { background: #34b863; }
+.sw .kn { position: absolute; top: 2px; width: 20px; height: 20px; border-radius: 10px; background: #fff; }
+.sw.off .kn { left: 2px; } .sw.on .kn { left: 22px; }
+
+/* bottom spacer on long pages so the absolute dots don't cover the last card */
+.pgpad { height: 40px; }
+
+/* ---- bottom page dots (centered, no box) ---- */
+.dots { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; }
+.dots .dot { display: inline-block; width: 6px; height: 6px; margin: 0 4px; border-radius: 3px;
+             background: #4a515c; }
+body.light .dots .dot { background: #b7bec9; }
+.dots .dot.on { background: #d0d6de; width: 16px; }
+body.light .dots .dot.on { background: #4a515c; }
+
+/* ---- power menu ---- */
+.menu-title { text-align: center; font-size: 22px; color: #9aa2ad; padding: 30px 0 18px; }
+a.mbtn { display: block; text-decoration: none; color: #fff; text-align: center; font-size: 19px;
+         padding: 16px; margin: 0 26px 16px; border-radius: 10px; }
+.mb-off { background: #d2483c; } .mb-reboot { background: #e0892a; } .mb-cancel { background: #4a515c; }

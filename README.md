@@ -1,0 +1,81 @@
+# u60pro-devui
+
+这是 ZTE U60Pro 以及类似 SDX 系列 5G MiFi 设备前面板屏幕 UI 的一个 clean-room 开源替代实现。运行在标准 Linux 的 **DRM/KMS** 和 **evdev** 接口之上，目标是：
+
+- 独立于原厂设备 UI 运行
+- 界面用 **HTML/CSS** 描述，**不改程序就能换界面**
+- 编译成单个静态 `aarch64` 二进制，拷到设备上就能运行
+
+> 这是一个基于公开 Linux/OpenWRT 接口的独立重实现。硬件相关说明见 [docs/HARDWARE.md](docs/HARDWARE.md)。
+
+> 💬 QQ 交流讨论群 **625439164**，欢迎进群讨论。
+
+## 核心理念：程序固定，界面是数据
+
+程序本身不内置任何画面。它在运行时去 `/data/ui` 读取你写的 **HTML/CSS** 并渲染到屏幕。想改界面，**完全不用重新编译**——改 HTML、推到设备、约 1 秒内自动生效。
+
+👉 **想自己写界面，看这份教程：[docs/UI-GUIDE.md](docs/UI-GUIDE.md)**
+
+```text
+后端 u60-datad ──▶ /tmp/u60-datad/state.json ──┐
+                                                ├─▶ u60pro-devui ──▶ 屏幕（DRM/KMS）
+你写的 /data/ui/*.html + style.css ─────────────┘
+```
+
+- **渲染**：[litehtml](https://github.com/litehtml/litehtml)（HTML/CSS 排版）+ FreeType（含 CJK 字体）→ 直接画进 RGB565 framebuffer。无浏览器、无 JavaScript、无网络。
+- **显示**：[src/drm_disp.c](src/drm_disp.c) 打开 `/dev/dri/card0`，运行时枚举面板/crtc/mode，映射 RGB565 dumb framebuffer，通过 `DIRTYFB` 提交。
+- **触摸**：[src/touch_input.c](src/touch_input.c) 自动探测触摸屏并缩放坐标；电源键短按息屏、长按菜单。
+- **界面**：`/data/ui` 下每个 `NN-名字.html` 一页，`style.css` 共享样式。HTML 里的 `{{令牌}}` 由程序替换成实时数据，`href="act:xxx"` 触发交互。
+- **后端**：配套 `u60-datad`（[github.com/33333s/zwrt-datad](https://github.com/33333s/zwrt-datad)），轮询 `ubus` 并写出 `/tmp/u60-datad/state.json`，UI 只读快照，自己从不碰 ubus。
+
+自带的示例界面（[ui/](ui/)）含三页：信号（按载波显示 RSRP/SINR、QCI/AMBR）、WiFi（SSID/密码/加密）、系统设置（流量、ADB/单位/主题开关）。
+
+## 构建
+
+需要一个 POSIX shell（WSL / Linux）和自带的 aarch64 musl 工具链，不需要 root，也不要求宿主机预装 `make`。
+
+```sh
+# 一次性：下载可搬运的 aarch64 musl 工具链到 $HOME
+bash scripts/_setup_toolchain.sh
+
+# 一次性：编译静态 FreeType 和 litehtml
+bash scripts/_build_freetype.sh
+bash scripts/_build_litehtml.sh
+
+# 编译 UI 二进制 -> ./u60pro-devui(.stripped)
+bash scripts/_build_htmlpoc.sh
+```
+
+产物是单个**静态 AArch64 ELF**（strip 后约 2.3M），无动态依赖，直接拷到设备运行。
+
+> 也可以直接到 [Releases](https://github.com/33333s/u60pro-devui/releases) 下载编译好的二进制。
+
+## 在设备上运行
+
+```sh
+# 推送界面文件
+adb push ui/*.html ui/*.css /data/ui/
+
+# 推送并运行（先停原厂 UI 释放面板）
+adb push u60pro-devui.stripped /data/u60pro/u60pro-devui
+adb shell '/etc/init.d/zte_topsw_devui stop; sleep 1;
+           chmod 755 /data/u60pro/u60pro-devui;
+           nohup /data/u60pro/u60pro-devui >/tmp/devui.log 2>&1 &'
+```
+
+> Windows 下用 Git-Bash 跑 `adb push /data/...` 可能因路径翻译卡住，建议用 PowerShell 跑 adb。
+
+开机自启：把二进制和后端放到持久化的 `/data/u60pro/`，用 `scripts/install-autostart.sh` 在 `/etc/rc.local` 挂钩 `start.sh`。详见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+
+## 文档
+
+- [docs/UI-GUIDE.md](docs/UI-GUIDE.md) — **自定义界面教程**（令牌、动作、限制、示例）
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — 架构、构建、数据模型、踩坑记录
+- [docs/HARDWARE.md](docs/HARDWARE.md) — 设备硬件接口
+- [CHANGELOG.md](CHANGELOG.md) — 更新日志
+
+## 许可证
+
+本项目采用 [MIT](LICENSE) 许可证。litehtml（BSD）、FreeType（FTL/GPL 双授权）、stb（public domain）按各自许可证引入。
+
+只应添加开源许可证的字体和资源，**不要加入 vendor blobs**；仓库不打包任何 ZTE 字体（运行时从设备加载），`.gitignore` 已拦截常见分析产物。

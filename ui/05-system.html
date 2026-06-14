@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="style.css"></head>
+<body class="{{THEME}}">
+  {{STATUSBAR}}
+
+  <div class="card">
+    <div class="title">屏幕</div>
+    <div class="srow"><span>亮度</span><span class="sval">{{BRIGHT}}%</span></div>
+    <a href="act:bright" id="bright-bar" class="slider"><span class="sfill" style="width:{{BRIGHT}}%"></span></a>
+    <div class="srow"><span>自动息屏</span></div>
+    {{AUTOOFF}}
+  </div>
+
+  <div class="card">
+    <div class="title">系统</div>
+    <table class="grid2">
+      <tr><td class="gl">CPU 占用 <b>{{CPUUSAGE}}%</b></td><td>CPU 温度 <b>{{CPUTEMP}}°</b></td></tr>
+      <tr><td class="gl">电池温度 <b>{{BATTEMP}}°</b></td><td>运行 <b>{{UPSHORT}}</b></td></tr>
+      <tr><td class="gl">充电器 <b>{{CHGV}}V</b></td><td>电流 <b>{{CHGI}}mA</b></td></tr>
+      <tr><td class="gl">电池 <b>{{BATV}}V</b></td><td>电流 <b>{{BATI}}mA</b></td></tr>
+    </table>
+    <div class="memrow"><span>内存占用</span><span class="mv"><b>{{MEM}}%</b> <span class="muted">{{MEMDETAIL}}</span></span></div>
+    <div class="membar"><span class="memfill" style="width:{{MEM}}%"></span></div>
+    <table>
+      <tr><td class="kv-l">版本号</td><td class="val sm">{{SWVER}}</td></tr>
+      <tr><td class="kv-l">IMEI <a href="act:revealimei" class="rev">{{IMEIBTN}}</a></td><td class="val sm">{{IMEI}}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span class="lab">双击点亮<span class="st">息屏后双击屏幕唤醒</span></span>
+      <a href="act:dtap" class="sw {{DTAPCLASS}}"><span class="kn"></span></a>
+    </div>
+    <div class="row">
+      <span class="lab">ADB 调试<span class="st">{{ADBSTATE}}</span></span>
+      <a href="act:adb" class="sw {{ADBCLASS}}"><span class="kn"></span></a>
+    </div>
+    <div class="row">
+      <span class="lab">速率单位<span class="st">{{SPUNITSTATE}}</span></span>
+      <a href="act:spunit" class="sw {{SPUNITCLASS}}"><span class="kn"></span></a>
+    </div>
+    <div class="row">
+      <span class="lab">界面主题<span class="st">{{THEMESTATE}}</span></span>
+      <a href="act:theme" class="sw {{THEMECLASS}}"><span class="kn"></span></a>
+    </div>
+  </div>
+
+  <div class="pgpad"></div>
+  {{DOTS}}
+</body>
+</html>
